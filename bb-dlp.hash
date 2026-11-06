@@ -2,7 +2,7 @@
 source /usr/local/lib/h-linux-env.hash
 
 # bb-dlp: Blackbox-hwm Video/Audio Internet Ripper
-# Version: 8.2.5
+# Version: 8.3.0
 
 #
 # This is free and unencumbered software released into the public domain.
@@ -55,7 +55,7 @@ BIN_PURE="/usr/local/bin/yt-dlp-stable"
     # Fallback to BIN_DEFAULT
 BIN="$BIN_DEFAULT"
 
-VERSION="8.2.5"
+VERSION="8.3.0"
 
 DOWNLOAD_DIR="$HOME/Blackbox-hwm/Downloads"
 BUFFER_DIR="/dev/shm/bb-dlp-buffer"
@@ -743,8 +743,12 @@ else
     elif [[ "$AUDIO_AIFF_FFMPEG_MODE" == true ]]; then
 
         bb_echo "Audio encoding selected: FFmpeg (AIFF)"
+        bb_echo "For this mode bb-dlp will use the legacy disk transfer mechanism to avoid system buffer overruns."
         log "Audio encoding selected: FFmpeg (AIFF)"
 
+        # Bypass NEXT-GEN V2 torrent loop since the file is already built on hard disk
+        TORRENT_TRANSFER_MODE=false
+    
         CMD+=(--format 140)
         CMD+=(--output "%(title)s.%(ext)s")
         CMD+=(--exec "sh -c 'F=\"\$1\"; B=\"\${F%.*}\"; ffmpeg -y -v quiet -i \"\$F\" -c:a pcm_s16be -ar 44100 -ac 2 -f aiff \"\$B.aiff\" </dev/null && rm -f \"\$F\"' _ {}")
@@ -754,16 +758,16 @@ else
     #
     elif [[ "$AUDIO_AIFF_LBSND_MODE" == true ]]; then
 
-    bb_echo "Audio encoding selected: libsndfile (AIFF)"
-    bb_echo "For this mode bb-dlp will use the legacy disk transfer mechanism to avoid system buffer overruns."
-    log "Audio encoding selected: libsndfile (AIFF) (Legacy disk transfer fallback)"
+        bb_echo "Audio encoding selected: libsndfile (AIFF)"
+        bb_echo "For this mode bb-dlp will use the legacy disk transfer mechanism to avoid system buffer overruns."
+        log "Audio encoding selected: libsndfile (AIFF) (Legacy disk transfer fallback)"
 
-    # Bypass NEXT-GEN V2 torrent loop since the file is already built on hard disk
-    TORRENT_TRANSFER_MODE=false
+        # Bypass NEXT-GEN V2 torrent loop since the file is already built on hard disk
+        TORRENT_TRANSFER_MODE=false
 
-    CMD+=(--format 140)
-    CMD+=(--output "%(title)s.%(ext)s")
-    CMD+=(--exec "sh -c 'F=\"\$1\"; B=\"\${F%.*}\"; FILE=\"\$(basename \"\$B\")\"; ffmpeg -y -v quiet -i \"\$F\" -c:a pcm_s16le -ar 44100 -ac 2 -f w64 \"$DOWNLOAD_DIR/\$FILE.w64\" </dev/null && sndfile-convert \"$DOWNLOAD_DIR/\$FILE.w64\" \"$DOWNLOAD_DIR/\$FILE.aiff\" >/dev/null 2>&1 && rm -f \"\$F\" \"$DOWNLOAD_DIR/\$FILE.w64\"' _ {}")
+        CMD+=(--format 140)
+        CMD+=(--output "%(title)s.%(ext)s")
+        CMD+=(--exec "sh -c 'F=\"\$1\"; B=\"\${F%.*}\"; FILE=\"\$(basename \"\$B\")\"; ffmpeg -y -v quiet -i \"\$F\" -c:a pcm_s16le -ar 44100 -ac 2 -f w64 \"$DOWNLOAD_DIR/\$FILE.w64\" </dev/null && sndfile-convert \"$DOWNLOAD_DIR/\$FILE.w64\" \"$DOWNLOAD_DIR/\$FILE.aiff\" >/dev/null 2>&1 && rm -f \"\$F\" \"$DOWNLOAD_DIR/\$FILE.w64\"' _ {}")
 
     #
     # APE

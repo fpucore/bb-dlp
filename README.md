@@ -2,7 +2,7 @@
  <img src="https://www.qanonsec.com/images/i.php?/upload/2026/10/26/20261026032335-d674bb29-sm.png" alt="sexy-anime" /><br>🔥 bb-dlp: Blackbox-hwm Video & Audio Ripper
  </h1>
 
-Version: 8.2.5
+Version: 8.3.0
 
 Ecosystem: **GNU Operating System / H-Linux**, and the **Blackbox-hwm** workspace.
 
