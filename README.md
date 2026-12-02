@@ -1,5 +1,5 @@
-<p align="center">
-  <img src="https://www.qanonsec.com/images/upload/2026/10/26/20261026032335-d674bb29.png"
+<p>
+  <img src="https://www.qanonsec.com/images/_data/i/upload/2026/10/26/20261026032335-d674bb29-sm.png"
        alt="Banner image" height="432">
 </p>
 
