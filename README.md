@@ -28,7 +28,7 @@ bb-dlp is an advanced tool for pirates - Think yt-dlp on steroids!
 
 ### Feature Support Checklist
 
-| Capability | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;bb-dlp&nbsp;&nbsp;&nbsp;&nbsp; | &nbsp;&nbsp;Standard&nbsp;&nbsp;yt-dlp&nbsp;&nbsp; |
+| Capability | bb-dlp | yt-dlp |
 | :--- | :---: | :---: |
 | **Dual-Slot Slipstream RAM Buffer (`/dev/shm`)** | ✅ | ❌ |
 | **Atomic Slot Locking & Concurrent Failover** | ✅ | ❌ |
@@ -42,8 +42,8 @@ bb-dlp is an advanced tool for pirates - Think yt-dlp on steroids!
 
 ### Architecture & Pipeline Breakdown
 
-| Feature | bb-dlp | Standard yt-dlp | 
-| ----- | ----- | ----- | 
+| Feature | bb-dlp | yt-dlp | 
+| :--- | :---: | :---: | 
 | **Memory & Staging Architecture** | ✅ **Dual-Slot Slipstream RAM Buffer** (`/dev/shm`) with atomic directory locks, randomized failover, and up to 2 concurrent instances. | ❌ Writes temporary fragments and merges directly to disk I/O. | 
 | **File Transfer & Integrity** | ✅ **NEXT-GEN (V2) Loopback Torrent Pipeline** via `aria2c` with on-the-fly `.torrent` generation and SHA-1 piece verification. | ❌ Standard sequential filesystem writes without block-level hash verification. | 
 | **Backend Engine Switching** | ✅ Interactive runtime selector supporting **NEXT-GEN** (`bb-dlp-bin`), **STORMY** (`nightly`), **PURE** (`stable`), and **NEXT-GEN V2**. | ❌ Single static binary execution. | 
