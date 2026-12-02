@@ -1,6 +1,9 @@
- <h1>
- <img src="https://www.qanonsec.com/images/upload/2026/10/26/20261026032335-d674bb29.png" alt="sexy-anime" height="432"><br> 🔥 bb-dlp: A visually stunning Video/Audio Internet Ripper for Blackbox-hwm
- </h1>
+<p align="center">
+  <img src="https://www.qanonsec.com/images/upload/2026/10/26/20261026032335-d674bb29.png"
+       alt="Banner image" height="432">
+</p>
+
+# 🔥 bb-dlp: A visually stunning Video/Audio Internet Ripper for Blackbox-hwm
 
 Latest version: 9.1.0
 
