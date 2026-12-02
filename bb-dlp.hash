@@ -1,8 +1,8 @@
 #!/bin/hash
 source /usr/local/lib/h-linux-env.hash
 
-# bb-dlp: Blackbox-hwm Video/Audio Internet Ripper
-# Version: 8.3.0
+# bb-dlp: A visually stunning Video/Audio Internet Ripper for Blackbox-hwm
+# Version: 9.1.0
 
 #
 # This is free and unencumbered software released into the public domain.
@@ -43,22 +43,19 @@ source /usr/local/lib/h-linux-env.hash
 
 set -o pipefail
 
-# Use "rm" not "deletedir-dev" for this because we want to skip trash
-cleanup_buffer() {
-    rm -f "/dev/shm/bb-dlp-buffer"/* 2>/dev/null
-}
-trap cleanup_buffer EXIT INT TERM
-
 BIN_DEFAULT="$HOME/bb-dlp-bin"
 BIN_STORMY="/usr/local/bin/yt-dlp-nightly"
 BIN_PURE="/usr/local/bin/yt-dlp-stable"
     # Fallback to BIN_DEFAULT
 BIN="$BIN_DEFAULT"
 
-VERSION="8.3.0"
+VERSION="9.1.0"
 
 DOWNLOAD_DIR="$HOME/Blackbox-hwm/Downloads"
-BUFFER_DIR="/dev/shm/bb-dlp-buffer"
+BUFFER_DIR_SLOT1="/dev/shm/bb-dlp-buffer-slot1"
+BUFFER_DIR_SLOT2="/dev/shm/bb-dlp-buffer-slot2"
+LOCK_DIR_SLOT1="/dev/shm/bb-dlp-slot1.lock"
+LOCK_DIR_SLOT2="/dev/shm/bb-dlp-slot2.lock"
 LOG_FILE="$HOME/Blackbox-hwm/bb-dlp.log"
 
 NOTIFY_CMD="notify-send"
@@ -75,7 +72,8 @@ BROWN_BOLD=$'\033[1;38;5;130m'
 NC=$'\033[0m' # No Color
 
 newdir-dev "$DOWNLOAD_DIR"
-newdir-dev "$BUFFER_DIR"
+newdir-dev "$BUFFER_DIR_SLOT1"
+newdir-dev "$BUFFER_DIR_SLOT2"
 newdir-dev "$(dirname "$LOG_FILE")"
 
 log() {
@@ -122,7 +120,7 @@ MODES:
     --help                   Show help dialog.
     --version                Show version output.
     
-    --cache-clean            Manually clear the Slipstream Buffer cache.
+    --cache-clean            Manually clear the Slipstream Buffer caches (Slot 1 & Slot 2).
 
 EXAMPLES:
     bb-dlp https://www.youtube.com/watch?v=a1234567890
@@ -149,6 +147,7 @@ EXAMPLES:
 
 FEATURES:
     - Minimal output for Blackbox-hwm's clean interface.
+    - Dual-slot Slipstream RAM Buffer allocation (up to 2 concurrent instances).
     - Rips to $HOME/Blackbox-hwm/Downloads.
     - Logs errors to $HOME/Blackbox-hwm/bb-dlp.log.
     - Optional notifications on completion.
@@ -241,8 +240,9 @@ while [[ $# -gt 0 ]]; do
             ;;
 
         --cache-clean)
-            bb_echo "Clearing Slipstream Buffer cache..."
-            cleanup_buffer
+            bb_echo "Clearing Slipstream Buffer caches (Slot 1 & Slot 2)..."
+            rm -f "$BUFFER_DIR_SLOT1"/* "$BUFFER_DIR_SLOT2"/* 2>/dev/null
+            rm -rf "$LOCK_DIR_SLOT1" "$LOCK_DIR_SLOT2" 2>/dev/null
             bb_echo "Cache cleared."
             exit 0
             ;;
@@ -352,6 +352,72 @@ while [[ $# -gt 0 ]]; do
             ;;
     esac
 done
+
+#
+# Update service (runs before buffer slot allocation)
+#
+
+if [[ "$UPDATE_MODE" == true ]]; then
+    "$HOME/bb-dlp-updater"
+    exit $?
+fi
+
+#
+# Atomic Slipstream Buffer Slot Allocation (Slot 1 / Slot 2)
+#
+
+# Reclaim any orphaned lock directories from force-killed (SIGKILL) processes
+for lock in "$LOCK_DIR_SLOT1" "$LOCK_DIR_SLOT2"; do
+    if [[ -d "$lock" ]]; then
+        OLD_PID=$(cat "$lock/pid" 2>/dev/null)
+        if [[ -z "$OLD_PID" ]] || ! kill -0 "$OLD_PID" 2>/dev/null; then
+            rm -rf "$lock"
+        fi
+    fi
+done
+
+# Randomize initial slot preference (50/50 between Slot 1 and Slot 2)
+if (( RANDOM % 2 == 0 )); then
+    SLOTS=(1 2)
+else
+    SLOTS=(2 1)
+fi
+
+BUFFER_DIR=""
+ACTIVE_LOCK=""
+ACTIVE_SLOT=""
+
+for s in "${SLOTS[@]}"; do
+    if [[ "$s" -eq 1 ]] && mkdir "$LOCK_DIR_SLOT1" 2>/dev/null; then
+        echo $$ > "$LOCK_DIR_SLOT1/pid"
+        BUFFER_DIR="$BUFFER_DIR_SLOT1"
+        ACTIVE_LOCK="$LOCK_DIR_SLOT1"
+        ACTIVE_SLOT="SLOT 1"
+        break
+    elif [[ "$s" -eq 2 ]] && mkdir "$LOCK_DIR_SLOT2" 2>/dev/null; then
+        echo $$ > "$LOCK_DIR_SLOT2/pid"
+        BUFFER_DIR="$BUFFER_DIR_SLOT2"
+        ACTIVE_LOCK="$LOCK_DIR_SLOT2"
+        ACTIVE_SLOT="SLOT 2"
+        break
+    fi
+done
+
+if [[ -z "$BUFFER_DIR" ]]; then
+    bb_echo "Error: Maximum Slipstream Buffer slots (2/2) are currently allocated. Please wait for an active rip to finish." >&2
+    log "ERROR: All Slipstream Buffer slots allocated; rejecting new instance."
+    exit 1
+fi
+
+# Use "rm" not "deletedir-dev" for this because we want to skip trash
+cleanup_buffer() {
+    rm -f "$BUFFER_DIR"/* 2>/dev/null
+    rm -rf "$ACTIVE_LOCK" 2>/dev/null
+}
+trap cleanup_buffer EXIT INT TERM
+
+bb_echo "Allocated Slipstream Buffer: ${YELLOW_BOLD}[$ACTIVE_SLOT]${NC}"
+log "Allocated Slipstream Buffer: $ACTIVE_SLOT ($BUFFER_DIR)"
 
 #
 # Processing engine prompt
@@ -628,15 +694,6 @@ PYEOF
 }
 
 #
-# Update service
-#
-
-if [[ "$UPDATE_MODE" == true ]]; then
-    "$HOME/bb-dlp-updater"
-    exit $?
-fi
-
-#
 # Build bb-dlp command
 #
 
@@ -653,7 +710,7 @@ else
     # Strip default coloring
     CMD+=(--quiet --progress --no-colors)
     
-    # Set base dir and direct active downloads to the RAM buffer (tmpfs)
+    # Set base dir and direct active downloads to the allocated RAM buffer slot (tmpfs)
     if [[ "$TORRENT_TRANSFER_MODE" == true ]]; then
         CMD+=(-P "$BUFFER_DIR")
     else
@@ -662,7 +719,7 @@ else
     CMD+=(-P "temp:$BUFFER_DIR")
 
     # Slipstream Buffer progress template
-    CMD+=(--progress-template "download:${RED}💿 [bb-dlp]${NC} 🔥 Ripping to  ${RED_BG}[Slipstream Buffer]${NC}  %(progress._percent_str)s of %(progress._total_bytes_str)s at %(progress._speed_str)s ETA: %(progress._eta_str)s")
+    CMD+=(--progress-template "download:${RED}💿 [bb-dlp]${NC} 🔥 Ripping to  ${RED_BG}[Slipstream Buffer: $ACTIVE_SLOT]${NC}  %(progress._percent_str)s of %(progress._total_bytes_str)s at %(progress._speed_str)s ETA: %(progress._eta_str)s")
 
     #
     # --audio is the default GStreamer + LAME MP3 mode.
@@ -943,7 +1000,7 @@ if [[ "$UPDATE_MODE" != true && "$LIST_FORMATS_MODE" != true && "$PLAYLIST_MODE"
         "$BIN" --quiet --skip-download --write-thumbnail -o "$TEMP_THUMB_DIR/thumb.%(ext)s" "$TARGET_URL"
         DOWNLOADED_THUMB=$(find "$TEMP_THUMB_DIR" -type f -name "thumb.*" | head -n 1)
         
-if [[ -n "$DOWNLOADED_THUMB" ]]; then
+        if [[ -n "$DOWNLOADED_THUMB" ]]; then
             # Prompt user for preferred thumbnail img format (png is default+fallback)
             echo -n "${RED}💿 [bb-dlp]${NC} Choose thumbnail preview format [png/jpg/webp/qoi/avif/heif/jxl/bpg] (default+fallback [png]): "
             read -r THUMB_FORMAT
@@ -1056,6 +1113,103 @@ if [[ -n "$DOWNLOADED_THUMB" ]]; then
                     bb_echo "Error: FFmpeg failed to convert thumbnail." >&2
                 fi
             fi
+            
+#            # Print bypass activity
+#            bb_echo "💀 Cracking YouTube attempted blocks... "
+#                length=128      # char count
+#                interval=0.2    # secs interval (secs)
+#                duration=5      # exec length (secs)
+#                
+#                chars='A-Za-z0-9'
+#
+#                end=$((SECONDS + duration))
+#                while (( SECONDS < end )); do
+#                
+#                random=$(LC_ALL=C tr -dc "$chars" </dev/urandom | head -c "$length")
+#                tobackground printf '\033[32m\r%-*s\033[0m' "$length" "$random"
+#                
+#                waitfor "$interval"
+#            done
+#
+#            tobackground printf '\n'
+
+#            # Print bypass activity
+#            bb_echo "💀 Cracking YouTube attempted blocks... "
+#                length=128      # char count
+#                interval=0.2    # secs interval (secs)
+#                duration=5      # exec length (secs)
+#
+#                chars='A-Za-z0-9'
+#
+#                end=$((SECONDS + duration))
+#                while (( SECONDS < end )); do
+#
+#                random=$(LC_ALL=C tr -dc "$chars" </dev/urandom | head -c "$length")
+#
+#                # Build rainbow-colored string
+#                colored=""
+#                n=${#random}
+#                for ((c=0; c<n; c++)); do
+#                    ch="${random:$c:1}"
+#                    # hue sweeps 0→360 across the string
+#                    h=$(( c * 360 / n ))
+#                    seg=$((h / 60))       # 0..5
+#                    frac=$((h % 60))      # 0..59
+#                    case $seg in
+#                        0) r=255; g=$((frac*255/60)); b=0 ;;
+#                        1) r=$((255 - frac*255/60)); g=255; b=0 ;;
+#                        2) r=0; g=255; b=$((frac*255/60)) ;;
+#                        3) r=0; g=$((255 - frac*255/60)); b=255 ;;
+#                        4) r=$((frac*255/60)); g=0; b=255 ;;
+#                        5) r=255; g=0; b=$((255 - frac*255/60)) ;;
+#                    esac
+#                    colored+="\033[38;2;${r};${g};${b}m${ch}"
+#                done
+#                colored+="\033[0m"
+#
+#                tobackground printf "\r%b" "$colored"
+#
+#                waitfor "$interval"
+#            done
+#
+#            tobackground printf '\n'
+
+            # Print bypass activity
+            bb_echo "💀 Cracking YouTube attempted blocks... "
+                length=128      # char count per line
+                interval=0.2    # secs between each new line
+                duration=5      # exec length (secs)
+
+                chars='A-Za-z0-9'
+
+                end=$((SECONDS + duration))
+                while (( SECONDS < end )); do
+
+                    random=$(LC_ALL=C tr -dc "$chars" </dev/urandom | head -c "$length")
+
+                    colored=""
+                    n=${#random}
+                    for ((c=0; c<n; c++)); do
+                        ch="${random:$c:1}"
+                        h=$(( c * 360 / n ))
+                        seg=$((h / 60)); frac=$((h % 60))
+                        case $seg in
+                            0) r=255; g=$((frac*255/60)); b=0 ;;
+                            1) r=$((255 - frac*255/60)); g=255; b=0 ;;
+                            2) r=0; g=255; b=$((frac*255/60)) ;;
+                            3) r=0; g=$((255 - frac*255/60)); b=255 ;;
+                            4) r=$((frac*255/60)); g=0; b=255 ;;
+                            5) r=255; g=0; b=$((255 - frac*255/60)) ;;
+                        esac
+                        colored+="\033[38;2;${r};${g};${b}m${ch}"
+                    done
+                    colored+="\033[0m"
+
+                    tobackground printf "%b\n" "$colored"
+
+                    waitfor "$interval"
+                done
+            
         else
             bb_echo "Warning: bb-dlp could not fetch a thumbnail for this URL." >&2
         fi
