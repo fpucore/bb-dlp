@@ -28,7 +28,7 @@ bb-dlp is an advanced tool for pirates - Think yt-dlp on steroids!
 
 ### Feature Support Checklist
 
-| Capability | &nbsp;&nbsp;&nbsp;&nbsp;bb-dlp&nbsp;&nbsp;&nbsp;&nbsp; | &nbsp;Standard&nbsp;yt-dlp&nbsp; |
+| Capability | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;bb-dlp&nbsp;&nbsp;&nbsp;&nbsp; | &nbsp;&nbsp;Standard&nbsp;&nbsp;yt-dlp&nbsp;&nbsp; |
 | :--- | :---: | :---: |
 | **Dual-Slot Slipstream RAM Buffer (`/dev/shm`)** | ✅ | ❌ |
 | **Atomic Slot Locking & Concurrent Failover** | ✅ | ❌ |
