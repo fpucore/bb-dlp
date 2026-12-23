@@ -2,7 +2,7 @@
 source /usr/local/lib/h-linux-env.hash
 
 # bb-dlp: A visually stunning Video/Audio Internet Ripper for Blackbox-hwm
-# Version: 9.1.0
+# Version: 9.1.1
 
 #
 # This is free and unencumbered software released into the public domain.
@@ -49,7 +49,7 @@ BIN_PURE="/usr/local/bin/yt-dlp-stable"
     # Fallback to BIN_DEFAULT
 BIN="$BIN_DEFAULT"
 
-VERSION="9.1.0"
+VERSION="9.1.1"
 
 DOWNLOAD_DIR="$HOME/Blackbox-hwm/Downloads"
 BUFFER_DIR_SLOT1="/dev/shm/bb-dlp-buffer-slot1"
@@ -808,7 +808,7 @@ else
     
         CMD+=(--format 140)
         CMD+=(--output "%(title)s.%(ext)s")
-        CMD+=(--exec "sh -c 'F=\"\$1\"; B=\"\${F%.*}\"; ffmpeg -y -v quiet -i \"\$F\" -c:a pcm_s16be -ar 44100 -ac 2 -f aiff \"\$B.aiff\" </dev/null && rm -f \"\$F\"' _ {}")
+        CMD+=(--exec "sh -c 'F=\"\$1\"; FILE=\"\$(basename \"\${F%.*}\")\"; ffmpeg -y -v quiet -i \"\$F\" -c:a pcm_s16be -ar 44100 -ac 2 -f aiff \"$DOWNLOAD_DIR/\$FILE.aiff\" </dev/null && rm -f \"\$F\"' _ {}")
 
     #
     # AIFF-LBSND
