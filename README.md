@@ -5,7 +5,7 @@
 
 # 🔥 bb-dlp: A visually stunning Video/Audio Internet Ripper for Blackbox-hwm
 
-Latest version: 9.1.0
+Latest version: 9.1.1
 
 Ecosystem: **GNU Operating System / H-Linux**, and the **Blackbox-hwm** workspace.
 
