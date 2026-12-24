@@ -5,7 +5,7 @@
 
 # 🔥 bb-dlp: A visually stunning Video/Audio Internet Ripper for Blackbox-hwm
 
-Latest version: 9.2.0
+Latest version: 9.2.2
 
 Ecosystem: **GNU Operating System / H-Linux**, and the **Blackbox-hwm** workspace.
 
@@ -27,7 +27,7 @@ bb-dlp is an advanced tool for pirates - Think yt-dlp on steroids!
 
 ---
 
-## What's New in 9.2.0
+## What's New in 9.2.2
 
   * **Automatic Browser Cookies (`--cookies-from-browser brave`):** Applied automatically by default to thumbnail 
   fetches, `--list-formats`, playlists, batch jobs, and every audio/video rip to bypass YouTube bot checks without 
