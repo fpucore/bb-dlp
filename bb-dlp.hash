@@ -2,7 +2,7 @@
 source /usr/local/lib/h-linux-env.hash
 
 # bb-dlp: A visually stunning Video/Audio Internet Ripper for Blackbox-hwm
-# Version: 9.1.1
+# Version: 9.2.0
 
 #
 # This is free and unencumbered software released into the public domain.
@@ -49,7 +49,7 @@ BIN_PURE="/usr/local/bin/yt-dlp-stable"
     # Fallback to BIN_DEFAULT
 BIN="$BIN_DEFAULT"
 
-VERSION="9.1.1"
+VERSION="9.2.0"
 
 DOWNLOAD_DIR="$HOME/Blackbox-hwm/Downloads"
 BUFFER_DIR_SLOT1="/dev/shm/bb-dlp-buffer-slot1"
@@ -57,6 +57,12 @@ BUFFER_DIR_SLOT2="/dev/shm/bb-dlp-buffer-slot2"
 LOCK_DIR_SLOT1="/dev/shm/bb-dlp-slot1.lock"
 LOCK_DIR_SLOT2="/dev/shm/bb-dlp-slot2.lock"
 LOG_FILE="$HOME/Blackbox-hwm/bb-dlp.log"
+COOKIES_FILE="$HOME/Blackbox-hwm/cookies.txt"
+
+COOKIES_BROWSER="brave"
+COOKIE_ARGS=()
+USE_COOKIES=true
+
 
 NOTIFY_CMD="notify-send"
 
@@ -94,33 +100,36 @@ USAGE:
     bb-dlp [OPTIONS] URL [URL...]
 
 MODES:
-    --video-high             Rip video at HD+ (up to 1080p).
-    --video-medium           Rip video at HD (up to 720p).
-    --video-low              Rip video at SD (up to 480p).
+    --video-high                     Rip video at HD+ (up to 1080p).
+    --video-medium                   Rip video at HD (up to 720p).
+    --video-low                      Rip video at SD (up to 480p).
 
-    --audio                  Rip audio as MP3 (Default: MP3 (GStreamer + LAME)).
-    --audio-mp3-gstreamer    Rip audio as MP3 (GStreamer + LAME).
-    --audio-mp3-ffmpeg       Rip audio as MP3 (FFmpeg + LAME).
-    --audio-opus             Rip audio as (Opus).
-    --audio-ogg              Rip audio as (Ogg Vorbis) (Experimental native fallback).
-    --audio-flac             Rip audio as (FLAC).
-    --audio-aiff-ffmpeg      Rip audio as AIFF (FFmpeg).
-    --audio-aiff-lbsnd       Rip audio as AIFF (libsndfile).
-    --audio-ape              Rip audio as APE (Monkey's Audio).
-    --audio-mpc              Rip audio as MPC (Musepack).
-    --audio-ofr              Rip audio as OFR (OptimFROG).    
-    --audio-m4a              Rip audio as MP4 (M4A/MP4).
-    --audio-webm             Rip audio as WebM (Opus/WebM).
+    --audio                          Rip audio as MP3 (Default: MP3 (GStreamer + LAME)).
+    --audio-mp3-gstreamer            Rip audio as MP3 (GStreamer + LAME).
+    --audio-mp3-ffmpeg               Rip audio as MP3 (FFmpeg + LAME).
+    --audio-opus                     Rip audio as (Opus).
+    --audio-ogg                      Rip audio as (Ogg Vorbis) (Experimental native fallback).
+    --audio-flac                     Rip audio as (FLAC).
+    --audio-aiff-ffmpeg              Rip audio as AIFF (FFmpeg).
+    --audio-aiff-lbsnd               Rip audio as AIFF (libsndfile).
+    --audio-ape                      Rip audio as APE (Monkey's Audio).
+    --audio-mpc                      Rip audio as MPC (Musepack).
+    --audio-ofr                      Rip audio as OFR (OptimFROG).
+    --audio-m4a                      Rip audio as MP4 (M4A/MP4).
+    --audio-webm                     Rip audio as WebM (Opus/WebM).
 
-    --playlist               Rip entire playlist.
-    --batch FILE             Rip from URLs in FILE (one per line).
-    --list-formats           List available formats for URL(s).
+    --playlist                       Rip entire playlist.
+    --batch FILE                     Rip from URLs in FILE (one per line).
+    --list-formats                   List available formats for URL(s).
 
-    --update                 Update internally with bb-dlp-updater.
-    --help                   Show help dialog.
-    --version                Show version output.
-    
-    --cache-clean            Manually clear the Slipstream Buffer caches (Slot 1 & Slot 2).
+    --cookies-from-browser BROWSER   Override default browser for cookies (default: $COOKIES_BROWSER).
+    --no-cookies                     Disable browser cookies and run in generic mode.
+
+    --update                         Update internally with bb-dlp-updater.
+    --help                           Show help dialog.
+    --version                        Show version output.
+
+    --cache-clean                    Manually clear the Slipstream Buffer caches (Slot 1 & Slot 2).
 
 EXAMPLES:
     bb-dlp https://www.youtube.com/watch?v=a1234567890
@@ -141,6 +150,9 @@ EXAMPLES:
     bb-dlp --audio-m4a https://www.youtube.com/watch?v=a1234567890
     bb-dlp --audio-webm https://www.youtube.com/watch?v=a1234567890
 
+    bb-dlp --cookies-from-browser firefox --audio-flac https://www.youtube.com/watch?v=a1234567890
+    bb-dlp --no-cookies --audio-aiff-ffmpeg https://www.youtube.com/watch?v=a1234567890
+
     bb-dlp --list-formats https://www.youtube.com/watch?v=a1234567890
 
     bb-dlp --update
@@ -148,10 +160,11 @@ EXAMPLES:
 FEATURES:
     - Minimal output for Blackbox-hwm's clean interface.
     - Dual-slot Slipstream RAM Buffer allocation (up to 2 concurrent instances).
+    - Automatic browser cookie extraction (--cookies-from-browser $COOKIES_BROWSER) with generic fallback on failure.
     - Rips to $HOME/Blackbox-hwm/Downloads.
     - Logs errors to $HOME/Blackbox-hwm/bb-dlp.log.
     - Optional notifications on completion.
-    - Passes extra arguments (eg. --format best).
+    - P[StringFilter]es extra arguments (eg. --format best).
     - MP3 encoding defaults to GStreamer + LAME.
     - FFmpeg MP3 encoding explicitly uses libmp3lame.
     - Selectable video quality presets.
@@ -164,7 +177,7 @@ NOTES:
     - Requires GStreamer with the lamemp3enc plugin for GStreamer MP3 encoding.
     - Requires libsndfile (LBSND) for .aiff encoding.
     - Requires mac (Monkey's Audio) for .ape encoding.
-    - Requires muse-tools (Musepack) for .mpc encoding.    
+    - Requires muse-tools (Musepack) for .mpc encoding.
     - Requires optimfrog-bin (OptimFROG) for .ofr encoding.
     - Requires cwebp for [webp] thumbnail previews.
     - Requires qoiconv for [qoi] thumbnail previews.
@@ -175,6 +188,19 @@ NOTES:
     - Requires bpgenc and /usr/local/bin/bpgview for [bpg] thumbnail previews.
     - Requires viu+chafa for terminal thumbnail rendering.
     - Requires aria2c and python3 for NEXT-GEN V2 (The Pirate Bay Edition) torrent transfer mode.
+
+COOKIES:
+    Default
+        Automatically p[StringFilter]es --cookies-from-browser $COOKIES_BROWSER to thumbnail fetches,
+        format listings, and all audio/video rips. Automatically retries in generic mode
+        (without cookies) if an authenticated request fails.
+
+    --cookies-from-browser BROWSER
+        Overrides the default browser (supports yt-dlp syntax such as
+        BROWSER[+KEYRING][:PROFILE][::CONTAINER]).
+
+    --no-cookies
+        Skips browser cookie extraction and runs directly in generic mode.
 
 MP3 ENCODING:
     --audio
@@ -249,6 +275,20 @@ while [[ $# -gt 0 ]]; do
 
         --list-formats)
             LIST_FORMATS_MODE=true
+            shift
+            ;;
+
+        --cookies-from-browser)
+            if [[ -z "$2" ]]; then
+                bb_echo "Error: --cookies-from-browser requires a browser name." >&2
+                exit 1
+            fi
+            COOKIES_BROWSER="$2"
+            shift 2
+            ;;
+
+        --no-cookies)
+            USE_COOKIES=false
             shift
             ;;
 
@@ -477,6 +517,25 @@ if [[ ! -x "$BIN" ]]; then
 fi
 
 #
+# Automatic cookie detection & pre-flight fallback
+#
+
+init_cookies() {
+    COOKIE_ARGS=()
+
+    if [[ "$USE_COOKIES" != true ]]; then
+        log "Cookies disabled via --no-cookies; using generic mode."
+        return 0
+    fi
+
+    COOKIE_ARGS=(--cookies-from-browser "$COOKIES_BROWSER")
+    bb_echo "Cookies enabled: ${YELLOW_BOLD}--cookies-from-browser $COOKIES_BROWSER${NC}"
+    log "Cookies enabled: --cookies-from-browser $COOKIES_BROWSER"
+}
+
+init_cookies
+
+#
 # MP3 encoder functions
 #
 
@@ -694,32 +753,32 @@ PYEOF
 }
 
 #
-# Build bb-dlp command
+# Build bb-dlp command (CMD_BASE = generic fallback, CMD = active command)
 #
 
-CMD=()
-CMD+=("$BIN")
+CMD_BASE=()
+CMD_BASE+=("$BIN")
 
 if [[ "$LIST_FORMATS_MODE" == true ]]; then
 
-    CMD+=(-F)
-    CMD+=("$@")
+    CMD_BASE+=(-F)
+    CMD_BASE+=("$@")
 
 else
 
     # Strip default coloring
-    CMD+=(--quiet --progress --no-colors)
+    CMD_BASE+=(--quiet --progress --no-colors)
     
     # Set base dir and direct active downloads to the allocated RAM buffer slot (tmpfs)
     if [[ "$TORRENT_TRANSFER_MODE" == true ]]; then
-        CMD+=(-P "$BUFFER_DIR")
+        CMD_BASE+=(-P "$BUFFER_DIR")
     else
-        CMD+=(-P "$DOWNLOAD_DIR")
+        CMD_BASE+=(-P "$DOWNLOAD_DIR")
     fi
-    CMD+=(-P "temp:$BUFFER_DIR")
+    CMD_BASE+=(-P "temp:$BUFFER_DIR")
 
     # Slipstream Buffer progress template
-    CMD+=(--progress-template "download:${RED}💿 [bb-dlp]${NC} 🔥 Ripping to  ${RED_BG}[Slipstream Buffer: $ACTIVE_SLOT]${NC}  %(progress._percent_str)s of %(progress._total_bytes_str)s at %(progress._speed_str)s ETA: %(progress._eta_str)s")
+    CMD_BASE+=(--progress-template "download:${RED}💿 [bb-dlp]${NC} 🔥 Ripping to  ${RED_BG}[Slipstream Buffer: $ACTIVE_SLOT]${NC}  %(progress._percent_str)s of %(progress._total_bytes_str)s at %(progress._speed_str)s ETA: %(progress._eta_str)s")
 
     #
     # --audio is the default GStreamer + LAME MP3 mode.
@@ -738,8 +797,8 @@ else
         bb_echo "Audio encoding selected: GStreamer + 🔌 ${BLUE_BOLD}LAME 4.0${NC}"
         log "Audio encoding selected: GStreamer + LAME"
 
-        CMD+=(--format "bestaudio/best")
-        CMD+=(--output "%(title)s.%(ext)s")
+        CMD_BASE+=(--format "bestaudio/best")
+        CMD_BASE+=(--output "%(title)s.%(ext)s")
 
     #
     # FFmpeg + LAME
@@ -750,10 +809,10 @@ else
         bb_echo "Audio encoding selected: FFmpeg + 🔌 ${BLUE_BOLD}LAME 4.0${NC}"
         log "Audio encoding selected: FFmpeg + LAME"
 
-        CMD+=(--extract-audio)
-        CMD+=(--audio-format mp3)
-        CMD+=(--postprocessor-args "ExtractAudio+ffmpeg_o:-v quiet -c:a libmp3lame")
-        CMD+=(--output "%(title)s.%(ext)s")
+        CMD_BASE+=(--extract-audio)
+        CMD_BASE+=(--audio-format mp3)
+        CMD_BASE+=(--postprocessor-args "ExtractAudio+ffmpeg_o:-v quiet -c:a libmp3lame")
+        CMD_BASE+=(--output "%(title)s.%(ext)s")
 
     #
     # Opus (Modern, High Quality)
@@ -763,9 +822,9 @@ else
         bb_echo "Audio encoding selected: Opus"
         log "Audio encoding selected: Opus"
 
-        CMD+=(--extract-audio)
-        CMD+=(--audio-format opus)
-        CMD+=(--output "%(title)s.%(ext)s")
+        CMD_BASE+=(--extract-audio)
+        CMD_BASE+=(--audio-format opus)
+        CMD_BASE+=(--output "%(title)s.%(ext)s")
 
     #
     # Ogg Vorbis (Experimental Native Fallback)
@@ -776,11 +835,11 @@ else
         bb_echo "Audio encoding selected: Ogg Vorbis (Experimental native fallback)"
         log "Audio encoding selected: Ogg Vorbis (Experimental native fallback)"
 
-        CMD+=(--extract-audio)
-        CMD+=(--audio-format vorbis)
+        CMD_BASE+=(--extract-audio)
+        CMD_BASE+=(--audio-format vorbis)
             # Override libvorbis with the built-in encoder and allow experimental codecs
-        CMD+=(--postprocessor-args "ffmpeg:-c:a vorbis -strict experimental")
-        CMD+=(--output "%(title)s.%(ext)s")
+        CMD_BASE+=(--postprocessor-args "ffmpeg:-c:a vorbis -strict experimental")
+        CMD_BASE+=(--output "%(title)s.%(ext)s")
 
     #
     # FLAC
@@ -791,8 +850,8 @@ else
         bb_echo "Audio encoding selected: FLAC"
         log "Audio encoding selected: FLAC"
 
-        CMD+=(--extract-audio --audio-format flac)
-        CMD+=(--output "%(title)s.%(ext)s")
+        CMD_BASE+=(--extract-audio --audio-format flac)
+        CMD_BASE+=(--output "%(title)s.%(ext)s")
 
     #
     # AIFF-FFMPEG
@@ -805,10 +864,21 @@ else
 
         # Bypass NEXT-GEN V2 torrent loop since the file is already built on hard disk
         TORRENT_TRANSFER_MODE=false
-    
-        CMD+=(--format 140)
-        CMD+=(--output "%(title)s.%(ext)s")
-        CMD+=(--exec "sh -c 'F=\"\$1\"; FILE=\"\$(basename \"\${F%.*}\")\"; ffmpeg -y -v quiet -i \"\$F\" -c:a pcm_s16be -ar 44100 -ac 2 -f aiff \"$DOWNLOAD_DIR/\$FILE.aiff\" </dev/null && rm -f \"\$F\"' _ {}")
+
+        CMD_BASE+=(--format "140/bestaudio[ext=m4a]/bestaudio")
+        CMD_BASE+=(--output "%(title)s.%(ext)s")
+        CMD_BASE+=(--exec 'sh -c '\''
+            src="$1"
+            base="${src%.*}"
+            name="$(basename "$base")"
+            out="$2/${name}.aiff"
+            if ffmpeg -y -v quiet -i "$src" -vn -c:a pcm_s16be -ar 44100 -ac 2 -f aiff "$out" </dev/null; then
+                rm -f "$src"
+            else
+                rm -f "$out"
+                exit 1
+            fi
+        '\'' _ {} "'"$DOWNLOAD_DIR"'"')
 
     #
     # AIFF-LBSND
@@ -822,9 +892,22 @@ else
         # Bypass NEXT-GEN V2 torrent loop since the file is already built on hard disk
         TORRENT_TRANSFER_MODE=false
 
-        CMD+=(--format 140)
-        CMD+=(--output "%(title)s.%(ext)s")
-        CMD+=(--exec "sh -c 'F=\"\$1\"; B=\"\${F%.*}\"; FILE=\"\$(basename \"\$B\")\"; ffmpeg -y -v quiet -i \"\$F\" -c:a pcm_s16le -ar 44100 -ac 2 -f w64 \"$DOWNLOAD_DIR/\$FILE.w64\" </dev/null && sndfile-convert \"$DOWNLOAD_DIR/\$FILE.w64\" \"$DOWNLOAD_DIR/\$FILE.aiff\" >/dev/null 2>&1 && rm -f \"\$F\" \"$DOWNLOAD_DIR/\$FILE.w64\"' _ {}")
+        CMD_BASE+=(--format "140/bestaudio[ext=m4a]/bestaudio")
+        CMD_BASE+=(--output "%(title)s.%(ext)s")
+        CMD_BASE+=(--exec 'sh -c '\''
+            src="$1"
+            base="${src%.*}"
+            name="$(basename "$base")"
+            w64="$2/${name}.w64"
+            out="$2/${name}.aiff"
+            if ffmpeg -y -v quiet -i "$src" -vn -c:a pcm_s16le -ar 44100 -ac 2 -f w64 "$w64" </dev/null \
+                && sndfile-convert "$w64" "$out" >/dev/null 2>&1; then
+                rm -f "$src" "$w64"
+            else
+                rm -f "$w64" "$out"
+                exit 1
+            fi
+        '\'' _ {} "'"$DOWNLOAD_DIR"'"')
 
     #
     # APE
@@ -839,9 +922,9 @@ else
         # Bypass NEXT-GEN V2 torrent loop since the file is already built on hard disk
         TORRENT_TRANSFER_MODE=false
 
-        CMD+=(--format 140)
-        CMD+=(--output "%(title)s.%(ext)s")
-        CMD+=(--exec "sh -c 'F=\"\$1\"; B=\"\${F%.*}\"; FILE=\"\$(basename \"\$B\")\"; ffmpeg -y -v quiet -i \"\$F\" -c:a pcm_s16le -ar 44100 -ac 2 \"$DOWNLOAD_DIR/\$FILE.wav\" </dev/null && mac \"$DOWNLOAD_DIR/\$FILE.wav\" \"$DOWNLOAD_DIR/\$FILE.ape\" -c2000 >/dev/null 2>&1 && rm -f \"\$F\" \"$DOWNLOAD_DIR/\$FILE.wav\"' _ {}")
+        CMD_BASE+=(--format 140)
+        CMD_BASE+=(--output "%(title)s.%(ext)s")
+        CMD_BASE+=(--exec "sh -c 'F=\"\$1\"; B=\"\${F%.*}\"; FILE=\"\$(basename \"\$B\")\"; ffmpeg -y -v quiet -i \"\$F\" -c:a pcm_s16le -ar 44100 -ac 2 \"$DOWNLOAD_DIR/\$FILE.wav\" </dev/null && mac \"$DOWNLOAD_DIR/\$FILE.wav\" \"$DOWNLOAD_DIR/\$FILE.ape\" -c2000 >/dev/null 2>&1 && rm -f \"\$F\" \"$DOWNLOAD_DIR/\$FILE.wav\"' _ {}")
 
     #
     # Musepack (MPC)
@@ -852,9 +935,9 @@ else
         bb_echo "Audio encoding selected: Musepack (MPC)"
         log "Audio encoding selected: Musepack (MPC)"
 
-        CMD+=(--format 140)
-        CMD+=(--output "%(title)s.%(ext)s")
-        CMD+=(--exec "sh -c 'F=\"\$1\"; B=\"\${F%.*}\"; ffmpeg -y -v quiet -i \"\$F\" -c:a pcm_s16le -ar 44100 -ac 2 -f wav - </dev/null | mpcenc --silent - \"\$B.mpc\" >/dev/null 2>&1 && rm -f \"\$F\"' _ {}")
+        CMD_BASE+=(--format 140)
+        CMD_BASE+=(--output "%(title)s.%(ext)s")
+        CMD_BASE+=(--exec "sh -c 'F=\"\$1\"; B=\"\${F%.*}\"; ffmpeg -y -v quiet -i \"\$F\" -c:a pcm_s16le -ar 44100 -ac 2 -f wav - </dev/null | mpcenc --silent - \"\$B.mpc\" >/dev/null 2>&1 && rm -f \"\$F\"' _ {}")
 
     #
     # OptimFROG (OFR)
@@ -865,9 +948,9 @@ else
         bb_echo "Audio encoding selected: OptimFROG (OFR)"
         log "Audio encoding selected: OptimFROG (OFR)"
 
-        CMD+=(--format 140)
-        CMD+=(--output "%(title)s.%(ext)s")
-        CMD+=(--exec "sh -c 'F=\"\$1\"; B=\"\${F%.*}\"; ffmpeg -y -v quiet -i \"\$F\" -c:a pcm_s16le -ar 44100 -ac 2 -f wav - </dev/null | ofr --encode --silent -- - --output \"\$B.ofr\" >/dev/null 2>&1 && rm -f \"\$F\"' _ {}")
+        CMD_BASE+=(--format 140)
+        CMD_BASE+=(--output "%(title)s.%(ext)s")
+        CMD_BASE+=(--exec "sh -c 'F=\"\$1\"; B=\"\${F%.*}\"; ffmpeg -y -v quiet -i \"\$F\" -c:a pcm_s16le -ar 44100 -ac 2 -f wav - </dev/null | ofr --encode --silent -- - --output \"\$B.ofr\" >/dev/null 2>&1 && rm -f \"\$F\"' _ {}")
 
     #
     # M4A
@@ -878,8 +961,8 @@ else
         bb_echo "Audio encoding selected: M4A"
         log "Audio encoding selected: M4A"
 
-        CMD+=(--format 140)
-        CMD+=(--output "%(title)s.%(ext)s")
+        CMD_BASE+=(--format 140)
+        CMD_BASE+=(--output "%(title)s.%(ext)s")
 
     #
     # WebM / Opus
@@ -890,8 +973,8 @@ else
         bb_echo "Audio encoding selected: WEBM"
         log "Audio encoding selected: WEBM"
 
-        CMD+=(--format 251)
-        CMD+=(--output "%(title)s.%(ext)s")
+        CMD_BASE+=(--format 251)
+        CMD_BASE+=(--output "%(title)s.%(ext)s")
 
     #
     # HD+ video
@@ -899,8 +982,8 @@ else
 
     elif [[ "$VIDEO_HIGH_MODE" == true ]]; then
 
-        CMD+=(--format 'bestvideo[height<=1080]+bestaudio/best[height<=1080]')
-        CMD+=(--output "%(title)s.%(ext)s")
+        CMD_BASE+=(--format 'bestvideo[height<=1080]+bestaudio/best[height<=1080]')
+        CMD_BASE+=(--output "%(title)s.%(ext)s")
         bb_echo "Video quality selected: High (maximum 1080p)"
         log "Video quality selected: High (maximum 1080p)"
 
@@ -910,8 +993,8 @@ else
 
     elif [[ "$VIDEO_MEDIUM_MODE" == true ]]; then
 
-        CMD+=(--format 'bestvideo[height<=720]+bestaudio/best[height<=720]')
-        CMD+=(--output "%(title)s.%(ext)s")
+        CMD_BASE+=(--format 'bestvideo[height<=720]+bestaudio/best[height<=720]')
+        CMD_BASE+=(--output "%(title)s.%(ext)s")
         bb_echo "Video quality selected: Medium (maximum 720p)"
         log "Video quality selected: Medium (maximum 720p)"
 
@@ -921,8 +1004,8 @@ else
 
     elif [[ "$VIDEO_LOW_MODE" == true ]]; then
 
-        CMD+=(--format 'bestvideo[height<=480]+bestaudio/best[height<=480]')
-        CMD+=(--output "%(title)s.%(ext)s")
+        CMD_BASE+=(--format 'bestvideo[height<=480]+bestaudio/best[height<=480]')
+        CMD_BASE+=(--output "%(title)s.%(ext)s")
         bb_echo "Video quality selected: Low (maximum 480p)"
         log "Video quality selected: Low (maximum 480p)"
 
@@ -932,8 +1015,8 @@ else
 
     else
 
-        CMD+=(--format 'bestvideo+bestaudio/best')
-        CMD+=(--output "%(title)s.%(ext)s")
+        CMD_BASE+=(--format 'bestvideo+bestaudio/best')
+        CMD_BASE+=(--output "%(title)s.%(ext)s")
         bb_echo "Video quality selected: Highest available"
         log "Video quality selected: Highest available"
 
@@ -946,7 +1029,7 @@ else
     if [[ "$PLAYLIST_MODE" == true ]]; then
         bb_echo "Mode selected: Playlist rip"
         log "Mode selected: Playlist rip"
-        CMD+=(--yes-playlist)
+        CMD_BASE+=(--yes-playlist)
     fi
 
     #
@@ -961,7 +1044,7 @@ else
             exit 1
         fi
 
-        CMD+=(--batch-file "$BATCH_FILE")
+        CMD_BASE+=(--batch-file "$BATCH_FILE")
 
     fi
 
@@ -969,7 +1052,7 @@ else
     # User URLs / remaining arguments
     #
 
-    CMD+=("$@")
+    CMD_BASE+=("$@")
 
 fi
 
@@ -980,8 +1063,11 @@ fi
 
 if [[ "$AUDIO_MP3_GSTREAMER_MODE" == true && "$UPDATE_MODE" != true && "$LIST_FORMATS_MODE" != true ]]; then
     TEMP_OUTPUT=$(mktemp)
-    CMD+=(--exec "echo {} >> \"$TEMP_OUTPUT\"")
+    CMD_BASE+=(--exec "echo {} >> \"$TEMP_OUTPUT\"")
 fi
+
+# Assemble final command with COOKIE_ARGS (empty if generic mode)
+CMD=("${CMD_BASE[0]}" "${COOKIE_ARGS[@]}" "${CMD_BASE[@]:1}")
 
 # Thumbnail integration
 if [[ "$UPDATE_MODE" != true && "$LIST_FORMATS_MODE" != true && "$PLAYLIST_MODE" != true && -z "$BATCH_FILE" ]]; then
@@ -997,7 +1083,13 @@ if [[ "$UPDATE_MODE" != true && "$LIST_FORMATS_MODE" != true && "$PLAYLIST_MODE"
         bb_echo "Fetching thumbnail..."
         
         TEMP_THUMB_DIR=$(mktemp -d)
-        "$BIN" --quiet --skip-download --write-thumbnail -o "$TEMP_THUMB_DIR/thumb.%(ext)s" "$TARGET_URL"
+        if ! "$BIN" "${COOKIE_ARGS[@]}" --quiet --skip-download --write-thumbnail -o "$TEMP_THUMB_DIR/thumb.%(ext)s" "$TARGET_URL"; then
+            if [[ ${#COOKIE_ARGS[@]} -gt 0 ]]; then
+                bb_echo "Warning: Thumbnail fetch failed with cookies. Retrying in generic mode..." >&2
+                log "WARNING: Thumbnail fetch failed with cookies; retrying without cookies."
+                "$BIN" --quiet --skip-download --write-thumbnail -o "$TEMP_THUMB_DIR/thumb.%(ext)s" "$TARGET_URL"
+            fi
+        fi
         DOWNLOADED_THUMB=$(find "$TEMP_THUMB_DIR" -type f -name "thumb.*" | head -n 1)
         
         if [[ -n "$DOWNLOADED_THUMB" ]]; then
@@ -1113,66 +1205,6 @@ if [[ "$UPDATE_MODE" != true && "$LIST_FORMATS_MODE" != true && "$PLAYLIST_MODE"
                     bb_echo "Error: FFmpeg failed to convert thumbnail." >&2
                 fi
             fi
-            
-#            # Print bypass activity
-#            bb_echo "💀 Cracking YouTube attempted blocks... "
-#                length=128      # char count
-#                interval=0.2    # secs interval (secs)
-#                duration=5      # exec length (secs)
-#                
-#                chars='A-Za-z0-9'
-#
-#                end=$((SECONDS + duration))
-#                while (( SECONDS < end )); do
-#                
-#                random=$(LC_ALL=C tr -dc "$chars" </dev/urandom | head -c "$length")
-#                tobackground printf '\033[32m\r%-*s\033[0m' "$length" "$random"
-#                
-#                waitfor "$interval"
-#            done
-#
-#            tobackground printf '\n'
-
-#            # Print bypass activity
-#            bb_echo "💀 Cracking YouTube attempted blocks... "
-#                length=128      # char count
-#                interval=0.2    # secs interval (secs)
-#                duration=5      # exec length (secs)
-#
-#                chars='A-Za-z0-9'
-#
-#                end=$((SECONDS + duration))
-#                while (( SECONDS < end )); do
-#
-#                random=$(LC_ALL=C tr -dc "$chars" </dev/urandom | head -c "$length")
-#
-#                # Build rainbow-colored string
-#                colored=""
-#                n=${#random}
-#                for ((c=0; c<n; c++)); do
-#                    ch="${random:$c:1}"
-#                    # hue sweeps 0→360 across the string
-#                    h=$(( c * 360 / n ))
-#                    seg=$((h / 60))       # 0..5
-#                    frac=$((h % 60))      # 0..59
-#                    case $seg in
-#                        0) r=255; g=$((frac*255/60)); b=0 ;;
-#                        1) r=$((255 - frac*255/60)); g=255; b=0 ;;
-#                        2) r=0; g=255; b=$((frac*255/60)) ;;
-#                        3) r=0; g=$((255 - frac*255/60)); b=255 ;;
-#                        4) r=$((frac*255/60)); g=0; b=255 ;;
-#                        5) r=255; g=0; b=$((255 - frac*255/60)) ;;
-#                    esac
-#                    colored+="\033[38;2;${r};${g};${b}m${ch}"
-#                done
-#                colored+="\033[0m"
-#
-#                tobackground printf "\r%b" "$colored"
-#
-#                waitfor "$interval"
-#            done
-#
-#            tobackground printf '\n'
 
             # Print bypass activity
             bb_echo "💀 Cracking YouTube attempted blocks... "
@@ -1222,12 +1254,20 @@ fi
 log "Executing: ${CMD[*]}"
 
 #
-# Normal Execution (Fixed exit code capture)
+# Normal Execution (Fixed exit code capture + generic fallback)
 #
 
 # Execute the command directly so $? captures the real exit status
 "${CMD[@]}"
 BIN_EXIT=$?
+
+if [[ $BIN_EXIT -ne 0 && ${#COOKIE_ARGS[@]} -gt 0 ]]; then
+    bb_echo "Warning: Authenticated rip failed (exit $BIN_EXIT). Falling back to generic mode..." >&2
+    log "WARNING: Rip failed with cookies (exit $BIN_EXIT); retrying without cookies."
+
+    "${CMD_BASE[@]}"
+    BIN_EXIT=$?
+fi
 
 if [[ $BIN_EXIT -ne 0 ]]; then
     bb_echo "Error: Rip failed (exit code $BIN_EXIT)." >&2

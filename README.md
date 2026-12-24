@@ -5,7 +5,7 @@
 
 # 🔥 bb-dlp: A visually stunning Video/Audio Internet Ripper for Blackbox-hwm
 
-Latest version: 9.1.1
+Latest version: 9.2.0
 
 Ecosystem: **GNU Operating System / H-Linux**, and the **Blackbox-hwm** workspace.
 
@@ -24,6 +24,21 @@ copying with a peerless local torrent pipeline:
   - Guaranteed Integrity: Executes aria2c to transfer files with full SHA-1 piece verification and block hashing.
 
 bb-dlp is an advanced tool for pirates - Think yt-dlp on steroids!
+
+---
+
+## What's New in 9.2.0
+
+  * **Automatic Browser Cookies (`--cookies-from-browser brave`):** Applied automatically by default to thumbnail 
+  fetches, `--list-formats`, playlists, batch jobs, and every audio/video rip to bypass YouTube bot checks without 
+  manual argument declaration.
+  * **Seamless Generic Fallback:** If a cookie-authenticated thumbnail fetch or rip fails, bb-dlp automatically 
+  logs the warning and retries cleanly in generic mode (without cookies).
+  * **Cookie Control Arguments:** Added `--cookies-from-browser BROWSER` to override the default browser on-the-fly, 
+  and `--no-cookies` to force a direct generic run.
+  * **Hardened AIFF Pipelines (`--audio-aiff-ffmpeg` & `--audio-aiff-lbsnd`):** Upgraded format selection to 
+  `140/bestaudio[ext=m4a]/bestaudio`, added `-vn` stream guards, tightened shell argument quoting, and enforced 
+  automatic cleanup of intermediate `.w64` and partial `.aiff` files on failure.
 
 ---
 
@@ -51,6 +66,7 @@ bb-dlp is an advanced tool for pirates - Think yt-dlp on steroids!
 |:---|:---|:---|
 | **Memory & Staging** | ✅ **Dual-Slot Slipstream RAM Buffer** — `/dev/shm` staging, atomic directory locking, randomized failover, and up to 2 concurrent instances. | ❌ Temporary fragment files and direct-to-disk merging. |
 | **Transfer & Integrity** | ✅ **NEXT-GEN V2 Torrent Pipeline** — `aria2c`, automatic `.torrent` generation, and SHA-1 piece verification. | ❌ Standard sequential filesystem writes without equivalent piece-level verification. |
+| **Authentication & Fallback** | ✅ **Auto-Cookies + Generic Failover** — Automatically injects `--cookies-from-browser brave` across thumbnails and rips, with automatic retry without cookies on failure. | ❌ Requires manual `--cookies` / `--cookies-from-browser` flags per run with no automatic retry fallback. |
 | **Backend Switching** | ✅ Interactive runtime selector: **NEXT-GEN**, **STORMY**, **PURE**, and **NEXT-GEN V2**. | ❌ No equivalent integrated runtime selector. |
 | **MP3 Encoding** | ✅ Dual pipelines: **GStreamer + LAME 4.0** (default) or **FFmpeg + LAME 4.0**. | ❌ FFmpeg-based post-processing. |
 | **Niche & Lossless Audio** | ✅ Native pipelines for **APE**, **MPC**, **OFR**, and **AIFF** (`libsndfile` / FFmpeg), with automatic disk-fallback protection. | ❌ Relies on available FFmpeg-supported audio formats. |
@@ -64,7 +80,8 @@ bb-dlp is an advanced tool for pirates - Think yt-dlp on steroids!
 ## Unique Core Features
 
   * Multi-Engine Processing: Processing engine selection, supporting NEXT-GEN (default [bb-dlp-bin]), STORMY [yt-dlp-nightly], and PURE [yt-dlp-stable] backends.
-  * Smart procedural memory management
+  * Automatic Browser Cookie Authentication & Fallback: Automatically passes `--cookies-from-browser brave` to thumbnail fetches, format listings, and all audio/video rips, falling back to generic mode automatically if cookies fail.
+  * Smart procedural memory management.
   * Advanced Dual-Slot Slipstream Buffer: Eliminates immediate disk I/O thrashing through active RAM staging (/dev/shm), transferring to disk post-completion. Supports up to 2 concurrent download instances via atomic directory locks (Slot 1 + Slot 2) with randomized slot selection, automatic failover, and orphaned lock reclamation.
   * Dual-Pipeline MP3 Encoding: Dual MP3 encoding pipeline through GStreamer+lamemp3enc and LAME 4.0 or FFmpeg+libmp3lame and LAME 4.0.
   * Lossless & Niche Audio Support: Native conversion pipelines for FLAC, AIFF (libsndfile or ffmpeg), APE (Monkey's Audio), MPC (Musepack), and OFR (OptimFROG).
@@ -76,9 +93,10 @@ bb-dlp is an advanced tool for pirates - Think yt-dlp on steroids!
 
 Please ensure you are running GNU Operating System / H-Linux with the core packages:
 
-  * **Hash**
+  * **GNU Operating System / H-Linux**
   * **H-Linux Human Command Layer**
   * **H-Linux Environment Library**
+  * **Hash**
   * **sh2c** can be found here > *New repository coming soon!*
   * **aria2c** (Optional: NEXT-GEN (V2) engine)
   * **tpb-local daemon** (Optional: NEXT-GEN (V2) engine)
