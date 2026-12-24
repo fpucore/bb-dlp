@@ -2,7 +2,7 @@
 source /usr/local/lib/h-linux-env.hash
 
 # bb-dlp: A visually stunning Video/Audio Internet Ripper for Blackbox-hwm
-# Version: 9.2.0
+# Version: 9.2.2
 
 #
 # This is free and unencumbered software released into the public domain.
@@ -49,7 +49,7 @@ BIN_PURE="/usr/local/bin/yt-dlp-stable"
     # Fallback to BIN_DEFAULT
 BIN="$BIN_DEFAULT"
 
-VERSION="9.2.0"
+VERSION="9.2.2"
 
 DOWNLOAD_DIR="$HOME/Blackbox-hwm/Downloads"
 BUFFER_DIR_SLOT1="/dev/shm/bb-dlp-buffer-slot1"
@@ -164,7 +164,7 @@ FEATURES:
     - Rips to $HOME/Blackbox-hwm/Downloads.
     - Logs errors to $HOME/Blackbox-hwm/bb-dlp.log.
     - Optional notifications on completion.
-    - P[StringFilter]es extra arguments (eg. --format best).
+    - Passes extra arguments (eg. --format best).
     - MP3 encoding defaults to GStreamer + LAME.
     - FFmpeg MP3 encoding explicitly uses libmp3lame.
     - Selectable video quality presets.
@@ -191,7 +191,7 @@ NOTES:
 
 COOKIES:
     Default
-        Automatically p[StringFilter]es --cookies-from-browser $COOKIES_BROWSER to thumbnail fetches,
+        Automatically passes --cookies-from-browser $COOKIES_BROWSER to thumbnail fetches,
         format listings, and all audio/video rips. Automatically retries in generic mode
         (without cookies) if an authenticated request fails.
 
@@ -746,7 +746,7 @@ PYEOF
         log "Torrent transfer successful: $DOWNLOAD_DIR/$filename"
         return 0
     else
-        bb_echo "Error: aria2c torrent transfer failed (exit code $ARIA_EXIT)." >&2
+        bb_echo "Error: aria2c torrent transfer failed (exit $ARIA_EXIT)." >&2
         log "ERROR: aria2c torrent transfer failed (exit $ARIA_EXIT): $filename"
         return 1
     fi
@@ -767,7 +767,7 @@ if [[ "$LIST_FORMATS_MODE" == true ]]; then
 else
 
     # Strip default coloring
-    CMD_BASE+=(--quiet --progress --no-colors)
+    CMD_BASE+=(--quiet --no-warnings --progress --no-colors)
     
     # Set base dir and direct active downloads to the allocated RAM buffer slot (tmpfs)
     if [[ "$TORRENT_TRANSFER_MODE" == true ]]; then
@@ -1083,13 +1083,13 @@ if [[ "$UPDATE_MODE" != true && "$LIST_FORMATS_MODE" != true && "$PLAYLIST_MODE"
         bb_echo "Fetching thumbnail..."
         
         TEMP_THUMB_DIR=$(mktemp -d)
-        if ! "$BIN" "${COOKIE_ARGS[@]}" --quiet --skip-download --write-thumbnail -o "$TEMP_THUMB_DIR/thumb.%(ext)s" "$TARGET_URL"; then
-            if [[ ${#COOKIE_ARGS[@]} -gt 0 ]]; then
-                bb_echo "Warning: Thumbnail fetch failed with cookies. Retrying in generic mode..." >&2
-                log "WARNING: Thumbnail fetch failed with cookies; retrying without cookies."
-                "$BIN" --quiet --skip-download --write-thumbnail -o "$TEMP_THUMB_DIR/thumb.%(ext)s" "$TARGET_URL"
-            fi
+        if ! "$BIN" "${COOKIE_ARGS[@]}" --quiet --no-warnings --skip-download --write-thumbnail -o "$TEMP_THUMB_DIR/thumb.%(ext)s" "$TARGET_URL" 2>>"$LOG_FILE"; then
+        if [[ ${#COOKIE_ARGS[@]} -gt 0 ]]; then
+            bb_echo "Warning: Thumbnail fetch failed with cookies. Retrying in generic mode..." >&2
+            log "WARNING: Thumbnail fetch failed with cookies; retrying without cookies."
+            "$BIN" --quiet --no-warnings --skip-download --write-thumbnail -o "$TEMP_THUMB_DIR/thumb.%(ext)s" "$TARGET_URL" 2>>"$LOG_FILE"
         fi
+    fi
         DOWNLOADED_THUMB=$(find "$TEMP_THUMB_DIR" -type f -name "thumb.*" | head -n 1)
         
         if [[ -n "$DOWNLOADED_THUMB" ]]; then
@@ -1258,19 +1258,19 @@ log "Executing: ${CMD[*]}"
 #
 
 # Execute the command directly so $? captures the real exit status
-"${CMD[@]}"
+"${CMD[@]}" 2>>"$LOG_FILE"
 BIN_EXIT=$?
 
 if [[ $BIN_EXIT -ne 0 && ${#COOKIE_ARGS[@]} -gt 0 ]]; then
     bb_echo "Warning: Authenticated rip failed (exit $BIN_EXIT). Falling back to generic mode..." >&2
     log "WARNING: Rip failed with cookies (exit $BIN_EXIT); retrying without cookies."
 
-    "${CMD_BASE[@]}"
+    "${CMD_BASE[@]}" 2>>"$LOG_FILE"
     BIN_EXIT=$?
 fi
 
 if [[ $BIN_EXIT -ne 0 ]]; then
-    bb_echo "Error: Rip failed (exit code $BIN_EXIT)." >&2
+    bb_echo "Error: Rip failed (exit $BIN_EXIT)." >&2
     log "ERROR: bb-dlp rip failed (exit $BIN_EXIT)"
 fi
 
